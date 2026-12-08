@@ -42,7 +42,7 @@ from tools.evaluation.EvaBSSsizing import EvaBSSsizing
 
 class EnergyCell():
 
-    def __init__(self, net_name, scenario, control_parameter, time_scope, save_full_data = False, verbose = False, grid_reinforce_dev_mode = False, grid_analysis = True):
+    def __init__(self, net_name, scenario, control_parameter, data_parameter, time_scope, save_full_data = False, verbose = False, grid_reinforce_dev_mode = False, grid_analysis = True):
         self.run_time('start')
 
         self.save_full_data = save_full_data
@@ -51,6 +51,7 @@ class EnergyCell():
         self.controls = self.scenario_interpreter(scenario)
         self.net_name = net_name
         self.control_parameter = control_parameter
+        self.data_parameter = data_parameter
 
         self.time_scope = time_scope
         self.intervall_in_seconds = pd.to_timedelta(time_scope['t_freq']).total_seconds()
@@ -61,7 +62,7 @@ class EnergyCell():
 
         self.grid = Grid(self.net_name, self.scenario, self.time_scope, self.control_parameter, self.grid_analysis)
 
-        self.hhl_creator = HHLcreator(self.input_data_handler.inputfolder, self.control_parameter, self.grid_analysis)
+        self.hhl_creator = HHLcreator(self.input_data_handler.inputfolder, self.control_parameter, self.data_parameter, self.grid_analysis)
         self.pv_creator = PVcreator(self.input_data_handler.inputfolder, self.grid, self.control_parameter)
         self.hp_creator = HPcreator(self.input_data_handler.inputfolder, self.control_parameter)
         self.ev_creator = EVcreator(self.input_data_handler.inputfolder, self.control_parameter)
@@ -214,7 +215,8 @@ class EnergyCell():
              'grid-oriented_feed-in_damping_feeder', 'direct_LVbus',
              'direct_independent_sizing', 'household-oriented_feed-in_damping_independent_sizing',
              'grid-oriented_feed-in_damping_HH_independent_sizing', 'grid-oriented_feed-in_damping_LVbus_independent_sizing',
-             'grid-oriented_feed-in_damping_feeder_independent_sizing', 'direct_LVbus_independent_sizing']
+             'grid-oriented_feed-in_damping_feeder_independent_sizing', 'direct_LVbus_independent_sizing',
+             'community-oriented_feed-in_damping_LVbus','community-oriented_feed-in_damping_LVbus_independent_sizing']
       hp = [None, 'direct', 'household-oriented_feed-in_damping', 'grid-oriented_feed-in_damping', 'evu_lock', 'residual_load_driven']
       ev = [None, 'direct', 'household-oriented_feed-in_damping', 'grid-oriented_feed-in_damping']
       curtailment = [False, True]

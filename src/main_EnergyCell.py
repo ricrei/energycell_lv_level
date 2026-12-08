@@ -135,6 +135,8 @@ time_scope = time_scope
 ## 10: Grid-oriented feed-in damping Community BSS at LV-Busbar (independent sizing),
 ## 11: Grid-oriented feed-in damping Community BSS in feeder (independent sizing),
 ## 12: direct Community BSS at LV-Busbar (independent sizing)
+## 13: Community-oriented feed-in damping at LV-Busbar #ToDO: to be implemented
+## 14: Community-oriented feed-in damping at LV-Busbar (independent sizing)
 # Fourth number: HP
 ## 0: no HP, 1: direct, 2: Household-oriented feed-in damping, 3: Grid-oriented feed-in damping
 ## 4: evu-lock (EnWG §14a),
@@ -161,7 +163,7 @@ scenario = [
 ### Controller parameter ###
 control_parameter = {
   'PV_cos_phi' : .9,
-  'PV_shared_nominal_power' : 1000, # only relevant for pv options 3 and 4 (shared PV at LVBB)
+  'PV_shared_nominal_power' : 1000, # [kW] only relevant for pv options 3 and 4 (shared PV at LVBB)
   'PV_shared_orientation' : 180, # only relevant for pv options 3 and 4 (shared PV at LVBB)
   'PV_shared_installed_power_scaling' : 1, # only relevant for pv options 3 and 4 (shared PV at LVBB); 1: south orientation (one side), 2: east-west-orientation (two sides))
   'BSS_capacity': 0.75, # [MWh] # only relevant for scenarios with independent BSS sizing
@@ -198,6 +200,10 @@ control_parameter = {
   'EC_size': 99,
   'EC_demografic_category': 'rural', #rural/suburban/urban, only relevant for simulations without power flow analysis    #umbenennen?
 }
+
+data_parameter = {
+    'HH_number_profiles': 199, # default = 74 ?
+}
 ############################
 
 ######################
@@ -227,6 +233,7 @@ grid_analysis = False
 #############################
 ### Run Single Simulation ###
 def run_single_simulation():
+  start = time.perf_counter()
 
   # Initialize EnergyCell
 
@@ -243,6 +250,7 @@ def run_single_simulation():
   e = ec.EnergyCell(net_name=net_name[net_number],
                     scenario=scenario,
                     control_parameter=control_parameter,
+                    data_parameter=data_parameter,
                     time_scope=time_scope,
                     save_full_data=True,  # default: False
                     verbose=True,  # default: False
@@ -286,6 +294,9 @@ def run_single_simulation():
   '''
 
   e.eva.plot_residualload(add_curtail=True, add_losses=False)
+
+  finish = time.perf_counter()  # neu
+  print(f'Finished in {round(finish - start, 2)} s')  # neu
 
   # return of e, res_dict_energy and res_dict_net_problems needed for conducting tests
   return (e, res_dict_energy, res_dict_net_problems)
@@ -351,6 +362,7 @@ def run_multiple_simulations(scenarios):
         e = ec.EnergyCell(net_name = net_name[net_name_i],
                           scenario = scenario_i,
                           control_parameter = control_parameter,
+                          data_parameter=data_parameter,
                           time_scope = time_scope_i,
                           save_full_data = False, # default: False
                           verbose = False,        # default: False)
@@ -378,6 +390,7 @@ def run_multiple_simulations_no_grid(scenarios):
         e = ec.EnergyCell(net_name = net_name[15],
                           scenario = scenario_i,
                           control_parameter = control_parameter,
+                          data_parameter=data_parameter,
                           time_scope = time_scope_i,
                           save_full_data = False, # default: False
                           verbose = False,        # default: False)
@@ -402,6 +415,7 @@ def run_mp_on_ec(time_scope_i, net_name_i, scenario_i, control_parameter):
         e = ec.EnergyCell(net_name = net_name[net_name_i],
                           scenario = scenario_i,
                           control_parameter = control_parameter,
+                          data_parameter=data_parameter,
                           time_scope = time_scope_i,
                           save_full_data = False,
                           grid_analysis=True)

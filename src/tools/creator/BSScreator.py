@@ -12,7 +12,7 @@ class BSScreator:
         if grid_analysis == True:
             self.net_name = grid.net_name
         #'BSS_capacity'
-        if grid.scenario[2] in [7,8,9,10,11,12]: # scenarios with independent sizing
+        if grid.scenario[2] in [7,8,9,10,11,12,14]: # scenarios with independent sizing
             self.capacity = control_parameter['BSS_capacity']
         self.efficiency_AC2Bat = control_parameter['BSS_efficiency_AC2Bat']#0.953
         self.efficiency_Bat2AC = control_parameter['BSS_efficiency_Bat2AC']#0.955
@@ -49,7 +49,9 @@ class BSScreator:
           grid = self.create_bss_at_each_bus(grid)
         elif bss_control in ['grid-oriented_feed-in_damping_LVbus','direct_LVbus',
                              'grid-oriented_feed-in_damping_LVbus_independent_sizing',
-                             'direct_LVbus_independent_sizing']:
+                             'direct_LVbus_independent_sizing',
+                             'community-oriented_feed-in_damping_LVbus',
+                             'community-oriented_feed-in_damping_LVbus_independent_sizing']:
           grid = self.create_bss_at_lvbb(grid)
         elif bss_control in ['grid-oriented_feed-in_damping_feeder','grid-oriented_feed-in_damping_feeder_independent_sizing']:
           grid = self.create_bss_at_selected_buses(grid)

@@ -77,6 +77,16 @@ class BSScontroller:
                                                  self.efficiency_charge, \
                                                  self.efficiency_discharge, \
                                                  self.soc_reserve_percent)
+        elif self.control in ['community-oriented_feed-in_damping_LVbus','community-oriented_feed-in_damping_LVbus_independent_sizing']:
+          self.P_controller = BSS_control_community_fid(grid, \
+                                                 self.intervall_in_seconds, \
+                                                 self.busses_num, \
+                                                 self.timedelta_charging_delay, \
+                                                 self.timedelta_charging_delay_winter, \
+                                                 self.timedelta_early_discharge, \
+                                                 self.efficiency_charge, \
+                                                 self.efficiency_discharge, \
+                                                 self.soc_reserve_percent)
         elif self.control == ' ':
           raise ValueError('BSS control is not implemented.')
         elif self.control == ' ':
@@ -531,7 +541,7 @@ class BSS_P_control_grid_fid(BSS_control):
   
       # calculate new energy content:
       p_mw_stored = p_mw_bss - bss.p_mw # - p_mw_bss_copy statt - bss.p_mw
-      #grid_helper = self.stored_energy(grid, p_mw_stored) 
+      #grid_helper = self.stored_energy(grid, p_mw_stored)
       #get_e_mwh = grid_helper.net.storage.e_mwh
 
       # Write parameters of bss into dataframe:
@@ -599,4 +609,71 @@ class BSS_control_direct_cbss(BSS_control):  # simple
 
       return grid.net.storage
 
+### LINEAR CBSS ###
+### community-oriented_feed-in_damping ###
+class BSS_control_community_fid(BSS_control):
+    def __init__(self, grid, intervall_in_seconds, busses_num, timedelta_charging_delay,
+                 timedelta_charging_delay_winter, timedelta_early_discharge, efficiency_charge,
+                 efficiency_discharge, soc_reserve_percent):
+        super().__init__(grid, intervall_in_seconds, busses_num, timedelta_charging_delay,
+                         timedelta_charging_delay_winter, timedelta_early_discharge,
+                         efficiency_charge, efficiency_discharge, soc_reserve_percent)
+
+        # self.trafo_sn_mva = grid.net.trafo.sn_mva.sum() # oder grid.s_trafo_power ()ist das gleiche
+
+    def pcontrol_linear_charge(self, grid, t):  # pcontrol_linear_charge_cbss
+
+        bss = grid.net.storage
+        s_res, p_res = grid.get_residualload_s_sum()
+        p_mw_bss_total = - p_res
+
+        # Current parameters of BSS:
+        get_soc = bss.soc_percent  # self.state_of_charge(grid)
+        get_e_mwh = bss.e_mwh  # self.e_mwh_start
+        free_capacity = grid.net.storage.max_e_mwh - get_e_mwh
+
+        # Distribution of residual load over storages:
+        if free_capacity.sum() <= 0:
+            distribution_factor_ch = np.zeros(len(bss))
+        else:
+            distribution_factor_ch = free_capacity / free_capacity.sum()
+            distribution_factor_ch = distribution_factor_ch.fillna(0)
+        '''
+        distribution_factor_ch = free_capacity / free_capacity.sum()
+        distribution_factor_ch = distribution_factor_ch.fillna(0) # befüllt alle inf, -inf bzw NaN mit 0   
+        '''
+
+        get_e_mwh[get_e_mwh < 0] = 0
+        distribution_factor_dch = get_e_mwh / get_e_mwh.sum()
+        distribution_factor_dch = distribution_factor_dch.fillna(0)  # befüllt alle inf, -inf bzw NaN mit 0
+
+        if p_mw_bss_total >= 0:
+            p_mw_bss = (p_mw_bss_total * distribution_factor_ch)
+
+        elif p_mw_bss_total < 0:
+            p_mw_bss = (p_mw_bss_total * distribution_factor_dch)  # * np.ones(bss_num)
+
+        # DIRECT CHARGING:
+        p_mw_bss = self.direct_charge(grid, p_mw_bss)
+
+        # LINEAR CHARGING AND DISCHARGING:
+        p_mw_bss = self.linear_charge(grid, t, p_mw_bss, get_e_mwh, free_capacity,
+                                      self.timedelta_charging_delay,
+                                      self.timedelta_charging_delay_winter,
+                                      self.timedelta_early_discharge, self.soc_reserve_percent)
+
+        # Limitation by maximum power:
+        p_mw_bss[bss.max_p_mw < p_mw_bss] = bss.max_p_mw[bss.max_p_mw < p_mw_bss]
+        p_mw_bss[-bss.max_p_mw > p_mw_bss] = - bss.max_p_mw[-bss.max_p_mw > p_mw_bss]
+
+        # Write parameters of bss into dataframe: (Das sind die Parameter am Anfang des aktuellen Zeitstempels --> nicht in fid überschreiben)
+        bss.e_mwh = self.calculate_stored_energy(grid, p_mw_bss)
+        bss.soc_percent = self.calculate_soc(grid, bss.e_mwh)
+        bss.p_mw = p_mw_bss
+        grid.net.storage = bss
+
+        # calculate new energy content:
+        # grid = self.stored_energy(grid, p_mw_bss)
+
+        return grid.net.storage
 
