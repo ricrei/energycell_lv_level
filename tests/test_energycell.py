@@ -172,7 +172,8 @@ def check_pandapower_network(net_number,scenario,control_parameter,time_scope,ne
                       save_full_data=True,  # default: False
                       verbose=True,  # default: False
                       grid_reinforce_dev_mode=False, # default: False
-                      grid_analysis=True)  # default: False
+                      grid_analysis=True, # default: True
+                      state_system_sizing=False)  # default: False
     e_data = e.grid.net
 
     # get dataframe from pickle file:
@@ -231,7 +232,8 @@ def test_calculate_relevant_outputdata_pf_1000000(energy_results_file="examples/
                       save_full_data=True,  # default: False
                       verbose=True,  # default: False
                       grid_reinforce_dev_mode=False,
-                      grid_analysis=True)  # default: False
+                      grid_analysis=True,  # default: True
+                      state_system_sizing=False)  # default: False
 
     evaluate_results_pf(ecell=e, energy_results_file=energy_results_file,
                         network_results_file=network_results_file, grid_analysis=True)
@@ -290,7 +292,8 @@ def test_scenarios_community():
                           save_full_data=True,  # default: False
                           verbose=True,  # default: False
                           grid_reinforce_dev_mode=False,
-                          grid_analysis=True)  # default: False
+                          grid_analysis=True,  # default: True
+                          state_system_sizing=False)  # default: False
 
         # create df with pandapower network for example scenario:
         e_no_pf = ec.EnergyCell(net_name=net_name[15],
@@ -301,7 +304,8 @@ def test_scenarios_community():
                           save_full_data=True,  # default: False
                           verbose=True,  # default: False
                           grid_reinforce_dev_mode=False,
-                          grid_analysis=False)  # default: False
+                          grid_analysis=False,  # default: True
+                          state_system_sizing=False)  # default: False
 
         # Run powerflow or energy balance calculations:
         e_pf.run_pf_timeseries()

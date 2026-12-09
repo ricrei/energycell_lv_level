@@ -202,7 +202,12 @@ control_parameter = {
 }
 
 data_parameter = {
-    'HH_number_profiles': 199, # default = 74 ?
+    'HH_number_profiles': 74 # default = 74 ? #ToDO
+}
+#System Sizes for Sizing Analysis --> not always needed
+system_sizes = {
+    'PV_shared_nominal_power_list': [375], # [kW], only relevant for pv options 3 and 4 (shared PV at LVBB)
+    'BSS_capacity_list': [0.0,0.187,0.25,0.281,0.375] # [MWh], only relevant for scenarios with independent BSS sizing
 }
 ############################
 
@@ -255,7 +260,8 @@ def run_single_simulation():
                     save_full_data=True,  # default: False
                     verbose=True,  # default: False
                     grid_reinforce_dev_mode=False, # default: False
-                    grid_analysis=grid_analysis)
+                    grid_analysis=grid_analysis, # default: True
+                    state_system_sizing=False)  # default: False
 
   '''# create pickle file for dict e.grid.net (only needed for creating tests)
   pp.to_pickle(e.grid.net, 'networks/' + net_name[net_number] + '_' + str(scenario) + '.p')'''
@@ -365,8 +371,9 @@ def run_multiple_simulations(scenarios):
                           data_parameter=data_parameter,
                           time_scope = time_scope_i,
                           save_full_data = False, # default: False
-                          verbose = False,        # default: False)
-                          grid_analysis = True)
+                          verbose = False,        # default: False
+                          grid_analysis = True, # default: True
+                          state_system_sizing = False)  # default: False
         e.run_pf_timeseries()
         #------------
         e.initiate_evaluation()
@@ -393,8 +400,9 @@ def run_multiple_simulations_no_grid(scenarios):
                           data_parameter=data_parameter,
                           time_scope = time_scope_i,
                           save_full_data = False, # default: False
-                          verbose = False,        # default: False)
-                          grid_analysis = False)
+                          verbose = False,        # default: False
+                          grid_analysis = False,  # default: True
+                          state_system_sizing=False) # default: False
         #e.run_pf_timeseries()
         e.run_pf_timeseries(grid_analysis=False)
         #------------
@@ -402,6 +410,43 @@ def run_multiple_simulations_no_grid(scenarios):
         e.eva.calculate_relevant_outputdata()
         #e.eva.calculate_net_problems()
         #-------------
+
+  finish = time.perf_counter()
+
+  print(f'Finished in {round(finish-start, 2)} s')
+
+
+def run_multiple_simulations_sizing_analysis(scenarios, system_sizes):
+  start = time.perf_counter()
+  i = 1
+  for time_scope_i in [time_scope]:
+      for scenario_i in scenarios: #PV_shared_nominal_power_list'
+          for pv_size in system_sizes['PV_shared_nominal_power_list']:
+              control_parameter['PV_shared_nominal_power'] = pv_size
+              for bss_size in system_sizes['BSS_capacity_list']:
+                  control_parameter['BSS_capacity'] = bss_size
+                  print(' ')
+                  print('\33[32m' + 'Durchlauf: ' + str(i) + '\33[0m')
+
+                  i += 1
+                  e = ec.EnergyCell(net_name=net_name[15],
+                                    scenario=scenario_i,
+                                    control_parameter=control_parameter,
+                                    data_parameter=data_parameter,
+                                    time_scope=time_scope_i,
+                                    save_full_data=False,  # default: False
+                                    verbose=False,  # default: False
+                                    grid_analysis=False,  # default: True
+                                    state_system_sizing=True) # default: False
+
+                  e.run_pf_timeseries(grid_analysis=False)
+                  # ------------
+                  e.initiate_evaluation()
+
+                  e.eva.calculate_relevant_outputdata(grid_analysis=grid_analysis)
+                  if grid_analysis == True:
+                      e.eva.calculate_net_problems()
+                  # -------------
 
   finish = time.perf_counter()
 
@@ -484,7 +529,7 @@ def run_economics(scenarios):
   # [8,1,3,3,3,1,0] Heimspeicher + flexible verbraucher				-
   # [8,1,5,3,3,1,0] Communityspeicher + flexible verbraucher		-
   # [8,1,3,3,3,1,1] moderater Netzausbau							Netzausbau implementieren / alles muss durchlaufen
-  
+
 #####################
 
 #######################
@@ -530,6 +575,7 @@ scenarios = [
 e, res_dict_energy, res_dict_net_problems=run_single_simulation()
 #e, res_dict_energy, res_dict_net_problems=run_multiple_simulations(scenarios)
 #run_multiple_simulations_no_grid(scenarios) # ToDo: Kann weg?
+run_multiple_simulations_sizing_analysis(scenarios, system_sizes)
 #run_multiple_simulations_multiprocessing(scenarios)
 #run_output_data_conversion(scenarios)
 #run_economics(scenarios)

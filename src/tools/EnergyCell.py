@@ -42,11 +42,12 @@ from tools.evaluation.EvaBSSsizing import EvaBSSsizing
 
 class EnergyCell():
 
-    def __init__(self, net_name, scenario, control_parameter, data_parameter, time_scope, save_full_data = False, verbose = False, grid_reinforce_dev_mode = False, grid_analysis = True):
+    def __init__(self, net_name, scenario, control_parameter, data_parameter, time_scope, save_full_data=False, verbose=False, grid_reinforce_dev_mode=False, grid_analysis=True, state_system_sizing=False):
         self.run_time('start')
 
         self.save_full_data = save_full_data
         self.grid_analysis = grid_analysis
+        self.state_system_sizing = state_system_sizing
 
         self.controls = self.scenario_interpreter(scenario)
         self.net_name = net_name
@@ -99,7 +100,7 @@ class EnergyCell():
                                                     grid_analysis=self.grid_analysis)
 
         self.output_data_handler = OutputDataHandler(save_full_data, self.control_parameter,
-                                                     self.grid)
+                                                     self.grid, self.state_system_sizing)
 
         self.output_dir = self.output_data_handler.create_output_dir(self.net_name,
                                                                      self.scenario,

@@ -6,17 +6,27 @@ import datetime
 
 class OutputDataHandler():
 
-  def __init__(self, save_full_data = False, control_parameter=None, grid=None):
+  def __init__(self, save_full_data = False, control_parameter=None, grid=None, state_system_sizing=False):
     self.save_full_data = save_full_data
     self.control_parameter = control_parameter
     self.grid = grid
+    self.state_system_sizing = state_system_sizing
 
   #########################
   ### create output_dir ###
   #########################
   def create_output_dir(self, net_name, scenario_frame, time_scope):
         self.scenario_frame = scenario_frame
-        self.output_dir = os.path.join("./", "output-files/"+''.join(str(num) for num in scenario_frame)+"/"+str(net_name)+"/"+time_scope['start_time'][0:10]+"_"+time_scope['end_time'][0:10]+"_"+time_scope['t_freq']+"/")
+        if self.state_system_sizing == False:
+            self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "/")
+        else:
+            if (self.control_parameter['BSS_capacity'] == 0.0) or (scenario_frame[2] == 0):
+                self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(self.control_parameter['PV_shared_nominal_power']) + "kWp/")
+            else:
+                print('Fall2')
+                bss_capacity = self.control_parameter['BSS_capacity'] * 1000 #[MWh] --> [kWh]
+                self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(self.control_parameter['PV_shared_nominal_power']) + "kWp_" + str(int(bss_capacity)) + "kWh/")
+
         # Create output directory
         if not os.path.isdir(self.output_dir):
           try:
