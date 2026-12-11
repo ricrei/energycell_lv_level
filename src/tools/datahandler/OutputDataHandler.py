@@ -17,15 +17,33 @@ class OutputDataHandler():
   #########################
   def create_output_dir(self, net_name, scenario_frame, time_scope):
         self.scenario_frame = scenario_frame
-        if self.state_system_sizing == False:
+        if (self.state_system_sizing == False):
             self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "/")
         else:
-            if (self.control_parameter['BSS_capacity'] == 0.0) or (scenario_frame[2] == 0):
-                self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(self.control_parameter['PV_shared_nominal_power']) + "kWp/")
-            else:
-                print('Fall2')
-                bss_capacity = self.control_parameter['BSS_capacity'] * 1000 #[MWh] --> [kWh]
-                self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(self.control_parameter['PV_shared_nominal_power']) + "kWp_" + str(int(bss_capacity)) + "kWh/")
+            if ((self.control_parameter['BSS_capacity'] == 0.0) and (self.control_parameter['PV_shared_nominal_power'] == 0)) \
+                    or ((scenario_frame[2] == 0) and (scenario_frame[1] == 0)):
+                self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "/")
+            elif (scenario_frame[2] == 0): # no BSS, only PV (scenario does not run because combination of community PV and HBSS is unvalid in current version)
+                if self.control_parameter['PV_shared_nominal_power'] == 0:
+                    self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "/")
+                else:
+                    self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(self.control_parameter['PV_shared_nominal_power']) + "kWp/")
+            elif (scenario_frame[1] == 0): #only BSS, no PV
+                if (self.control_parameter['BSS_capacity'] == 0.0):
+                    self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "/")
+                else:
+                    bss_capacity = self.control_parameter['BSS_capacity'] * 1000  # [MWh] --> [kWh]
+                    self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(int(bss_capacity)) + "kWh/")
+            else: #BSS and PV
+                if (self.control_parameter['BSS_capacity'] == 0.0):
+                    self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(self.control_parameter['PV_shared_nominal_power']) + "kWp/")
+                elif self.control_parameter['PV_shared_nominal_power'] == 0:
+                    bss_capacity = self.control_parameter['BSS_capacity'] * 1000  # [MWh] --> [kWh]
+                    self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(int(bss_capacity)) + "kWh/")
+                else:
+                    bss_capacity = self.control_parameter['BSS_capacity'] * 1000 #[MWh] --> [kWh]
+                    self.output_dir = os.path.join("./", "output-files/" + ''.join(str(num) for num in scenario_frame) + "/" + str(net_name) + "/" + time_scope['start_time'][0:10] + "_" + time_scope['end_time'][0:10] + "_" + time_scope['t_freq'] + "_" + str(self.control_parameter['PV_shared_nominal_power']) + "kWp_" + str(int(bss_capacity)) + "kWh/")
+
 
         # Create output directory
         if not os.path.isdir(self.output_dir):
